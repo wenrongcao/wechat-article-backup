@@ -51,6 +51,8 @@ Then copy or symlink the skill folder into your agent's skills directory:
 | Other Agent Skills–compatible agents (Codex, Cursor, Gemini CLI, …) | Put it in the skills directory your agent's docs specify, or try the community installer `npx skills add wenrongcao/wechat-article-backup`, which supports many agents |
 | Agents without skill support | Give it the contents of `SKILL.md` as instructions, and tell it where the scripts are |
 
+> **Important: the QR login, the article listing and the video-link collection must all happen in the same browser, and that browser must be able to run JavaScript in the page.** The login lives in whichever browser scanned the code. If your agent has two browsers (for example a preview pane you can see that can only click, plus an automation browser that runs JavaScript), log in in the JavaScript one. It doesn't matter if you can't see it: the agent uses [`export_qr.js`](skills/wechat-article-backup/scripts/export_qr.js) to export that page's QR code as an image for you to scan.
+
 Then ask your agent something like *"back up my WeChat articles to ~/wechat_article_backups"* or *"备份公众号新文章"*. It will ask you to scan the login QR code, list your articles, download them and report what was added. [`SKILL.md`](skills/wechat-article-backup/SKILL.md) has the exact workflow.
 
 ## Use by hand

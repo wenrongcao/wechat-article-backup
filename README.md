@@ -49,6 +49,8 @@ cd wechat-article-backup
 | 其他支持 Agent Skills 的智能体（Codex、Cursor、Gemini CLI 等） | 放到该智能体文档规定的技能目录；也可以试试社区工具 `npx skills add wenrongcao/wechat-article-backup`，它支持多种智能体 |
 | 不支持技能的智能体 | 把 `SKILL.md` 的内容作为指令发给它，并告诉它脚本所在路径 |
 
+> **重要：扫码登录、列出文章和获取视频地址必须在同一个浏览器里完成，而且这个浏览器要能在网页中运行 JavaScript。** 登录状态保存在扫码的那个浏览器里。如果智能体有两个浏览器（例如一个你能看到但只能点击的预览窗格，和一个能运行 JavaScript 的自动化浏览器），要在能运行 JavaScript 的那个里登录。看不到它也没关系：智能体会用 [`export_qr.js`](skills/wechat-article-backup/scripts/export_qr.js) 把它页面上的二维码导出成图片给你扫。
+
 然后对智能体说类似这样的话：*"把我的公众号文章备份到 ~/wechat_article_backups"* 或 *"备份公众号新文章"*。智能体会请你扫码登录，列出你的文章，下载后告诉你新增了哪些。完整流程见 [`SKILL.md`](skills/wechat-article-backup/SKILL.md)。
 
 ## 手动使用
