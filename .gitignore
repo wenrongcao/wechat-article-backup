@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.DS_Store
+cache/
+list.json
+videos.json
+wechat_login_qr.png
