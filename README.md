@@ -2,7 +2,7 @@
 
 中文 | [English](README_en.md)
 
-这是一个 [Claude Code](https://claude.com/claude-code) 技能（也可以直接运行其中的脚本），用于把**你自己的微信公众号**文章备份成本地离线 HTML。备份保留正文、图片、代码、公式、视频、作者和发布时间，并支持增量更新。
+这是一个遵循开放标准 [Agent Skills](https://agentskills.io) 的技能（也可以直接运行其中的脚本），可在 Claude Code、Hermes Agent、Codex 等支持该标准的 AI 智能体中使用，帮你把**你自己的微信公众号**文章备份成本地离线 HTML。备份保留正文、图片、代码、公式、视频、作者和发布时间，并支持增量更新。
 
 ## 备份结果
 
@@ -29,22 +29,33 @@ wechat_article_backups/
 - Python 3.9 及以上，并安装 `beautifulsoup4`（`pip install -r requirements.txt`）。
 - 一个能在网页里运行 JavaScript 片段的浏览器：文章列表和视频地址只有已登录的浏览器才能拿到。
 
-## 在 Claude Code 中使用
+## 在 AI 智能体中使用
 
-把技能复制或软链接到你的技能文件夹：
+技能本体是 [`skills/wechat-article-backup/`](skills/wechat-article-backup) 文件夹（`SKILL.md` 加脚本），符合 [Agent Skills](https://agentskills.io) 开放标准。智能体需要能运行命令行，最好还能控制浏览器。没有浏览器控制时，智能体会请你在自己浏览器的开发者控制台里运行两段 JavaScript，结果会自动复制到剪贴板。
+
+先下载仓库：
 
 ```bash
 git clone https://github.com/wenrongcao/wechat-article-backup.git
-ln -s "$PWD/wechat-article-backup/skills/wechat-article-backup" ~/.claude/skills/wechat-article-backup
+cd wechat-article-backup
 ```
 
-然后对 Claude Code 说类似这样的话：*"把我的公众号文章备份到 ~/wechat_article_backups"* 或 *"备份公众号新文章"*。Claude 会打开登录页让你扫码，列出你的文章，下载后告诉你新增了哪些。完整流程见 [`SKILL.md`](skills/wechat-article-backup/SKILL.md)。
+然后把技能文件夹复制或软链接到你所用智能体的技能目录：
+
+| 智能体 | 安装方式 |
+|---|---|
+| Claude Code | `ln -s "$PWD/skills/wechat-article-backup" ~/.claude/skills/wechat-article-backup` |
+| Hermes Agent | `ln -s "$PWD/skills/wechat-article-backup" ~/.hermes/skills/wechat-article-backup` |
+| 其他支持 Agent Skills 的智能体（Codex、Cursor、Gemini CLI 等） | 放到该智能体文档规定的技能目录；也可以试试社区工具 `npx skills add wenrongcao/wechat-article-backup`，它支持多种智能体 |
+| 不支持技能的智能体 | 把 `SKILL.md` 的内容作为指令发给它，并告诉它脚本所在路径 |
+
+然后对智能体说类似这样的话：*"把我的公众号文章备份到 ~/wechat_article_backups"* 或 *"备份公众号新文章"*。智能体会请你扫码登录，列出你的文章，下载后告诉你新增了哪些。完整流程见 [`SKILL.md`](skills/wechat-article-backup/SKILL.md)。
 
 ## 手动使用
 
-1. 在 <https://mp.weixin.qq.com> 扫码登录，在登录后的页面（网址里带有 `token=`）打开浏览器的开发者控制台，粘贴 [`list_articles.js`](skills/wechat-article-backup/scripts/list_articles.js) 并运行，把输出的 JSON 保存为 `list.json`。
+1. 在 <https://mp.weixin.qq.com> 扫码登录，在登录后的页面（网址里带有 `token=`）打开浏览器的开发者控制台，粘贴 [`list_articles.js`](skills/wechat-article-backup/scripts/list_articles.js) 并运行。结果会自动复制到剪贴板，把它粘贴保存为 `list.json`。
 2. 生成下载计划：`python3 skills/wechat-article-backup/scripts/backup.py plan list.json ~/wechat_article_backups ./cache`
-3. 如果有文章包含视频，在浏览器中逐篇打开这些文章，在控制台运行 [`collect_videos.js`](skills/wechat-article-backup/scripts/collect_videos.js)，把结果合并保存到 `cache/videos.json`。
+3. 如果有文章包含视频，在浏览器中逐篇打开这些文章，在控制台运行 [`collect_videos.js`](skills/wechat-article-backup/scripts/collect_videos.js)（结果同样会复制到剪贴板），把结果合并保存到 `cache/videos.json`。
 4. 下载：`python3 skills/wechat-article-backup/scripts/backup.py run ~/wechat_article_backups ./cache --videos cache/videos.json`
 
 不带参数运行 `backup.py` 可以查看全部命令（`plan`、`run`、`redo`、`index`）。

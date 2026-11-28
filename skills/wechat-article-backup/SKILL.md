@@ -1,6 +1,8 @@
 ---
 name: wechat-article-backup
 description: Download and back up the articles of your own WeChat Official Account (微信公众号) to local HTML folders — full text, images, code, equations, embedded videos, author, date — and add newly published articles to an existing backup. Use when the user asks to back up, download, archive or update their WeChat / 公众号 articles (e.g. "back up my wechat articles", "download the new wechat articles", "备份公众号文章").
+license: MIT
+compatibility: Any agent that supports Agent Skills (agentskills.io) and can run shell commands. Needs Python 3.9+ with beautifulsoup4 and network access. Browser control is optional — without it the user runs two JavaScript snippets in their own browser console.
 ---
 
 # WeChat article backup
@@ -14,6 +16,11 @@ The scripts live next to this file in `scripts/` (call it SKILL_DIR below):
 - `scripts/collect_videos.js` collects signed MP4 links for embedded videos from an article page.
 
 Only back up content the user owns or has the right to archive. Don't paste article text into chat.
+
+This skill works with any agent that can run shell commands (Claude Code, Hermes Agent, Codex, and others). Steps that touch the logged-in WeChat pages (login, listing, video links) come in two modes:
+
+- **Browser mode:** the agent controls a browser (a built-in browser, a browser-automation MCP server, Playwright, etc.). The agent opens the pages and runs the JavaScript snippets in them.
+- **Manual mode:** the agent has no browser control. Ask the user to open the page in their own browser, open the developer console (F12 or Cmd+Option+J), paste the snippet, and save the printed result to the file path you give them. The user is on that page for the QR login anyway.
 
 ## Backup scheme (keep it consistent between runs)
 
@@ -31,15 +38,15 @@ Only back up content the user owns or has the right to archive. Don't paste arti
 
 ## Workflow
 
-Work in this session's scratchpad (or another temp folder) for the cache (CACHE). Run python with `-I`.
+Use a temporary working folder for the cache (CACHE), e.g. your scratch or temp directory. Run python with `-I`.
 
 0. **Setup.** `backup.py` needs BeautifulSoup. Check with `python3 -I -c "import bs4"`, and if it's missing run `python3 -m pip install --quiet beautifulsoup4`.
-1. **Log in.** Open `https://mp.weixin.qq.com/` in a browser you control (e.g. the built-in browser) and show the tab so the user can scan the login QR code with WeChat. Never enter credentials.
+1. **Log in.** Browser mode: open `https://mp.weixin.qq.com/` and show the page so the user can scan the login QR code with WeChat. Manual mode: ask the user to open it and scan it themselves. Never enter credentials.
    - If the user needs a larger QR code, don't re-fetch it: a new fetch makes a new login session. Instead, draw the QR `<img>` (the `scanloginqrcode?action=getqrcode` image) onto a canvas at about 8× with `imageSmoothingEnabled=false` and export `toDataURL('image/png')`. Save the decoded PNG, show or send it to the user, and delete it after login.
-   - Wait until the page URL contains `token=`.
-2. **List articles.** Run the contents of `scripts/list_articles.js` in that logged-in page (e.g. with a javascript tool). It returns every published article, newest first. Save the JSON to `CACHE/list.json`. On later runs you may keep only the entries whose links aren't already in OUT's `articles.csv` (column `原文链接`) or `.wechat_backup_excluded.json`. `plan` skips known URLs anyway.
+   - Wait until the page URL contains `token=`. In manual mode, ask the user to confirm that they're logged in.
+2. **List articles.** Run the contents of `scripts/list_articles.js` in that logged-in page. In browser mode, use your page-JavaScript tool. In manual mode, the user pastes it into the console. In a DevTools console the script copies its result to the clipboard, so the user just pastes it into `CACHE/list.json`, or pastes it into the chat for you to save. A page-JavaScript tool returns a JSON string: `json.loads` it once before saving. It returns every published article, newest first. Save the JSON to `CACHE/list.json`. On later runs you may keep only the entries whose links aren't already in OUT's `articles.csv` (column `原文链接`) or `.wechat_backup_excluded.json`. `plan` skips known URLs anyway.
 3. **Plan.** `python3 -I SKILL_DIR/scripts/backup.py plan CACHE/list.json OUT CACHE`. This fetches the public article pages, which are cached in `CACHE/raw/` and retried automatically if WeChat serves its anti-bot verification page. It prints the articles to add, with their future numbers and video ids, and the ones skipped and why. Show the user that list and confirm before downloading if anything looks off.
-4. **Videos** (only if any planned article lists `videos=[...]`). For each such article, open its URL in the browser and run `scripts/collect_videos.js`. Merge the results into `CACHE/videos.json` (`{"wxv_...": "<url>"}`). WeChat withholds these links from plain HTTP requests, and the signed links expire, so run step 5 soon after.
+4. **Videos** (only if any planned article lists `videos=[...]`). For each such article, open its URL in the browser and run `scripts/collect_videos.js`; in manual mode the user does this in their console for each article. The result is copied to their clipboard, and they paste it back to you. Merge the results into `CACHE/videos.json` (`{"wxv_...": "<url>"}`). WeChat withholds these links from plain HTTP requests, and the signed links expire, so run step 5 soon after.
 5. **Download.** `python3 -I SKILL_DIR/scripts/backup.py run OUT CACHE --videos CACHE/videos.json` (omit `--videos` if there are none). It appends each article to `articles.csv` as it goes, records skipped items in the exclusion file, and rebuilds `index.html`.
 6. **Verify and report.** For each new folder, check:
    - the number of images, and that there were 0 failed images (`CACHE/report.json`);

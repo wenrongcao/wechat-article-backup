@@ -1,4 +1,5 @@
 // Run in the logged-in WeChat Official Account backend (any mp.weixin.qq.com page whose URL has token=...).
+// Works from an agent's page-JavaScript tool or pasted into the DevTools console.
 // Returns a JSON string: [{t: title, l: link, c: create_time, s: sent_time, d: is_deleted}, ...] for every
 // published article (each publish can hold several articles). Save it as LIST_JSON for backup.py.
 const token = location.href.match(/token=(\d+)/)[1];
@@ -17,4 +18,7 @@ for (let begin = 0; begin < 2000; begin += 10) {
   }
   await new Promise(res => setTimeout(res, 600));
 }
-JSON.stringify(all)
+const out = JSON.stringify(all);
+// In a browser's DevTools console, copy() puts the result on the clipboard: paste it into list.json.
+if (typeof copy === 'function') { copy(out); console.log(`Copied ${all.length} articles to the clipboard.`); }
+out
