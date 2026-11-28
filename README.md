@@ -34,7 +34,7 @@ wechat_article_backups/
 Copy or symlink the skill into your skills folder:
 
 ```bash
-git clone https://github.com/<you>/wechat-article-backup.git
+git clone https://github.com/wenrongcao/wechat-article-backup.git
 ln -s "$PWD/wechat-article-backup/skills/wechat-article-backup" ~/.claude/skills/wechat-article-backup
 ```
 
