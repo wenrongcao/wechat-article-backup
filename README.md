@@ -1,62 +1,62 @@
 # wechat-article-backup
 
-A [Claude Code](https://claude.com/claude-code) skill (plus plain scripts) for backing up the articles of **your own WeChat Official Account (微信公众号)** to local, offline HTML.
+中文 | [English](README_en.md)
 
-用于将**你自己的微信公众号**文章备份为本地离线 HTML 的 Claude Code 技能和脚本：保留正文、图片、代码、公式、视频、作者和发布时间，并支持增量更新。
+这是一个 [Claude Code](https://claude.com/claude-code) 技能（也可以直接运行其中的脚本），用于把**你自己的微信公众号**文章备份成本地离线 HTML。备份保留正文、图片、代码、公式、视频、作者和发布时间，并支持增量更新。
 
-## What you get
+## 备份结果
 
 ```
 wechat_article_backups/
-├── 001_2022-02-12_First article/
-│   ├── 001_2022-02-12_First article.html   # original formatting, title, author, 原创 tag, date, link
-│   ├── images/img_001.jpg …                 # every image, stored locally
-│   └── videos/video_01.mp4 …                # embedded WeChat videos
+├── 001_2022-02-12_第一篇文章/
+│   ├── 001_2022-02-12_第一篇文章.html   # 保留原排版，含标题、作者、原创标记、发布时间和原文链接
+│   ├── images/img_001.jpg …             # 所有图片均保存在本地
+│   └── videos/video_01.mp4 …            # 文中嵌入的微信视频
 ├── 002_…/
-├── articles.csv                             # number, date, title, author, account, 原创, link, file
-├── index.html                               # table of contents
-└── .wechat_backup_excluded.json             # posts deliberately skipped
+├── articles.csv                         # 编号、发布时间、标题、作者、公众号、原创、原文链接、文件路径
+├── index.html                           # 文章目录
+└── .wechat_backup_excluded.json         # 刻意跳过的文章
 ```
 
-- Articles are numbered oldest to newest. Later runs only add new articles and continue the numbering.
-- The article body keeps WeChat's inline styles, so code blocks, formulas (SVG) and layout look like the original.
-- These are skipped by default: short image posts (贴图), video posts (视频消息) and exact duplicates.
-- WeChat's anti-bot verification page is detected and retried.
+- 文章按发布时间从早到晚编号。之后再运行时只添加新文章，编号接着往后排。
+- 正文保留微信的内联样式，代码块、公式（SVG）和版式与原文一致。
+- 默认跳过短图文（贴图）、视频消息和完全重复的文章。
+- 遇到微信的反爬"环境异常"验证页时会自动识别并重试。
 
-## Requirements
+## 环境要求
 
-- Admin access to the Official Account, meaning you can log in to <https://mp.weixin.qq.com> by scanning a QR code.
-- Python 3.9+ with `beautifulsoup4` (`pip install -r requirements.txt`).
-- A browser where you can run a JavaScript snippet in the page: the article list and the video links are only available to a logged-in browser.
+- 你是该公众号的管理员，能扫码登录 <https://mp.weixin.qq.com>。
+- Python 3.9 及以上，并安装 `beautifulsoup4`（`pip install -r requirements.txt`）。
+- 一个能在网页里运行 JavaScript 片段的浏览器：文章列表和视频地址只有已登录的浏览器才能拿到。
 
-## Use with Claude Code
+## 在 Claude Code 中使用
 
-Copy or symlink the skill into your skills folder:
+把技能复制或软链接到你的技能文件夹：
 
 ```bash
 git clone https://github.com/wenrongcao/wechat-article-backup.git
 ln -s "$PWD/wechat-article-backup/skills/wechat-article-backup" ~/.claude/skills/wechat-article-backup
 ```
 
-Then ask Claude Code something like *"back up my WeChat articles to ~/wechat_article_backups"* or *"备份公众号新文章"*. Claude opens the login page for you to scan, lists your articles, downloads them and reports what was added. Follow [`SKILL.md`](skills/wechat-article-backup/SKILL.md) for the exact workflow.
+然后对 Claude Code 说类似这样的话：*"把我的公众号文章备份到 ~/wechat_article_backups"* 或 *"备份公众号新文章"*。Claude 会打开登录页让你扫码，列出你的文章，下载后告诉你新增了哪些。完整流程见 [`SKILL.md`](skills/wechat-article-backup/SKILL.md)。
 
-## Use by hand
+## 手动使用
 
-1. Log in at <https://mp.weixin.qq.com>, open the browser's developer console on the logged-in page (its URL contains `token=`), paste [`list_articles.js`](skills/wechat-article-backup/scripts/list_articles.js), and save the printed JSON as `list.json`.
-2. Plan: `python3 skills/wechat-article-backup/scripts/backup.py plan list.json ~/wechat_article_backups ./cache`
-3. If any article has videos, open each of those articles in the browser, run [`collect_videos.js`](skills/wechat-article-backup/scripts/collect_videos.js) in the console, and merge the results into `cache/videos.json`.
-4. Download: `python3 skills/wechat-article-backup/scripts/backup.py run ~/wechat_article_backups ./cache --videos cache/videos.json`
+1. 在 <https://mp.weixin.qq.com> 扫码登录，在登录后的页面（网址里带有 `token=`）打开浏览器的开发者控制台，粘贴 [`list_articles.js`](skills/wechat-article-backup/scripts/list_articles.js) 并运行，把输出的 JSON 保存为 `list.json`。
+2. 生成下载计划：`python3 skills/wechat-article-backup/scripts/backup.py plan list.json ~/wechat_article_backups ./cache`
+3. 如果有文章包含视频，在浏览器中逐篇打开这些文章，在控制台运行 [`collect_videos.js`](skills/wechat-article-backup/scripts/collect_videos.js)，把结果合并保存到 `cache/videos.json`。
+4. 下载：`python3 skills/wechat-article-backup/scripts/backup.py run ~/wechat_article_backups ./cache --videos cache/videos.json`
 
-Run `backup.py` with no arguments to see every command (`plan`, `run`, `redo`, `index`).
+不带参数运行 `backup.py` 可以查看全部命令（`plan`、`run`、`redo`、`index`）。
 
-Dates are written in UTC+8 (Beijing time). Set `WECHAT_BACKUP_TZ_HOURS` to use another offset, for example `WECHAT_BACKUP_TZ_HOURS=-8`. Keep the same setting for every run.
+发布时间默认按北京时间（UTC+8）记录。如需其他时区，设置环境变量 `WECHAT_BACKUP_TZ_HOURS`，例如 `WECHAT_BACKUP_TZ_HOURS=-8`。每次运行请保持同一设置。
 
-## Notes
+## 注意事项
 
-- Back up only content you own or have permission to archive.
-- The scripts use WeChat's web endpoints as they work today. If WeChat changes its pages, parts may need updating.
-- Signed video links expire after a while, so download soon after collecting them.
+- 只备份你拥有或有权存档的内容。
+- 脚本依赖微信网页端当前的接口和页面结构，微信改版后部分功能可能需要更新。
+- 视频的签名地址会过期，收集后请尽快下载。
 
-## License
+## 许可证
 
 MIT
